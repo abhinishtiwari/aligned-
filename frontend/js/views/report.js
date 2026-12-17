@@ -1672,17 +1672,6 @@ function edit(r) {
   // the words that were added (the new line, not the "Yours" / "Write instead" tags)
   const nameOf = c => { const b = c.body().filter(Boolean); const el = b.find(x => x.classList?.contains('swap-new') || x.classList?.contains('swap-same')) || b[0];
     const t = el?.querySelector?.(':scope > span:last-child')?.textContent || el?.textContent || c.label || 'suggestion'; return short(t.trim(), 48); };
-  function hasPendingInGroup(g, d = D()) {
-    if (!g) return false;
-    if (g === 'roles' && d.title) return false;
-    if (g === 'summary' && d.summary) return false;
-    if (g === 'details' && d.name) return false;
-    return pickAll(cards.filter(c => c.group === g)).some(c => stateOf(c, d) === 'pending');
-  }
-  function maybeMinimizeRollout() {
-    if (roState?.mode !== 'focus') return;
-    if (roState.slot || !hasPendingInGroup(roState.group, D())) closeRollout();
-  }
   async function acceptCard(c) {
     const d = D();
     if (c.where(d)) return;
@@ -1691,7 +1680,6 @@ function edit(r) {
     change(() => { c.add(d, how); S.edits.rejected = (S.edits.rejected || []).filter(k => k !== c.key); });
     linkFrom('card', c.origSlot, c);
     const slot = c.where(D());
-    maybeMinimizeRollout();
     if (c.group === 'projects' && c.idea && slot) focusSlot(slot.replace(/:name$/, ':b:0'));   // a blank line to describe what you built
     else if (slot && NUMERIC_BLANK_RE.test(textOfSlot(D(), slot))) openBlankMetricModal(slot, 0);
     notify(`Added: ${nameOf(c)}`, () => undoCard(c));
@@ -1724,7 +1712,7 @@ function edit(r) {
         h('div', { class: 'sug-h' }, h('span', { class: `chip ${c.head ? 'chip-plain' : 'chip-brand'}`, text: c.label }), h('span', { class: `chip ${chip[0]} st-chip`, text: chip[1] })),
         ...c.body().filter(Boolean),
         h('div', { class: 'sug-acts' },
-          st === 'pending' && c.alt ? h('button', { class: 'linkish small', type: 'button', onclick: e => { e.stopPropagation(); change(() => c.alt.run(D())); linkFrom('card', c.origSlot, c); maybeMinimizeRollout(); notify('Your own line added.', () => undoCard(c)); } }, c.alt.label) : null,
+          st === 'pending' && c.alt ? h('button', { class: 'linkish small', type: 'button', onclick: e => { e.stopPropagation(); change(() => c.alt.run(D())); linkFrom('card', c.origSlot, c); notify('Your own line added.', () => undoCard(c)); } }, c.alt.label) : null,
           st === 'pending' ? h('button', { class: 'linkish small muted-link', type: 'button', onclick: e => { e.stopPropagation(); rejectCard(c, true); } }, 'Dismiss') : null,
           st === 'rejected' ? h('button', { class: 'linkish small', type: 'button', onclick: e => { e.stopPropagation(); rejectCard(c, false); } }, 'Restore') : null)));
     el.addEventListener('click', e => { if (!e.target.closest('button, a, summary')) linkFrom('card', c.origSlot, c); });
@@ -1740,7 +1728,7 @@ function edit(r) {
         ? [h('button', { class: 'btn btn-glass btn-sm', type: 'button', onclick: e => { e.stopPropagation(); rejectCard(c, false); } }, 'Restore')]
         : [h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: e => { e.stopPropagation(); acceptCard(c); } }, c.group === 'roles' ? 'Use role' : 'Use this'),
            c.alt
-             ? h('button', { class: 'btn btn-glass btn-sm', type: 'button', onclick: e => { e.stopPropagation(); change(() => c.alt.run(D())); linkFrom('card', c.origSlot, c); maybeMinimizeRollout(); notify('Your own line kept.', () => undoCard(c)); } }, 'Use mine')
+             ? h('button', { class: 'btn btn-glass btn-sm', type: 'button', onclick: e => { e.stopPropagation(); change(() => c.alt.run(D())); linkFrom('card', c.origSlot, c); notify('Your own line kept.', () => undoCard(c)); } }, 'Use mine')
              : h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: e => { e.stopPropagation(); rejectCard(c, true); } }, 'Skip')];
     return h('article', { class: `sug ro-card st-${st} ${st === 'accepted' ? 'on' : ''}`.trim(), 'data-key': c.key, 'data-slot': c.origSlot || '' },
       h('div', { class: 'sug-body' }, ...c.body().filter(Boolean)),
@@ -1805,7 +1793,6 @@ function edit(r) {
       }
     });
     if (!group) closeRollout();
-    else maybeMinimizeRollout();
     const skipped = group ? 0 : cards.filter(c => c.confirm && !c.where(d)).length;
     notify(`${todo.length} suggestion${todo.length === 1 ? '' : 's'} added.${skipped ? ' Certifications and project ideas are not added: add those yourself, only if they are true for you.' : ''}`,
       () => { change(() => { for (const c of todo) if (c.where(D())) c.remove(D()); }); notify(`Undone: ${todo.length} suggestion${todo.length === 1 ? '' : 's'} taken off your Dream CV.`); });
@@ -2296,15 +2283,14 @@ function edit(r) {
     if (!rows.length && !doneRows.length && !goneCards.length) {
       rows.push(h('p', { class: 'muted small', text: 'No AI suggestions for this section yet. You can edit directly on Dream CV or add your own.' }));
     }
-    const hasPendingRows = rows.length > 0;
-    const visibleDone = hasPendingRows ? [] : doneRows.slice(0, 4);
-    const extraDone = hasPendingRows ? doneRows : doneRows.slice(4);
+    const visibleDone = doneRows.slice(0, 4);
+    const extraDone = doneRows.slice(4);
     fill(roBody,
       missingBox,
       extraBtns.length ? h('div', { class: 'ro-inline-tools' }, ...extraBtns) : null,
       h('div', { class: 'ro-cards' }, ...rows, ...visibleDone),
       extraDone.length ? h('details', { class: 'sug-dismissed ro-done-fold' },
-        h('summary', { text: hasPendingRows ? `\u2713 ${extraDone.length} applied in this section` : `\u2713 ${extraDone.length} more fixed item${extraDone.length === 1 ? '' : 's'} in this section` }),
+        h('summary', { text: `\u2713 ${extraDone.length} more fixed item${extraDone.length === 1 ? '' : 's'} in this section` }),
         h('div', { class: 'ro-cards' }, ...extraDone)) : null,
       g === 'skills' ? buildSkillsGapBox() : null,
       goneCards.length ? h('details', { class: 'sug-dismissed' }, h('summary', { text: `Skipped (${goneCards.length})` }), ...goneCards.map(c => focusCardEl(c, d))) : null);
@@ -3182,7 +3168,7 @@ async function pdf() {
     if (!ok) return;
   }
   document.activeElement?.blur?.();
-  sheet?.querySelectorAll('.spot-green, .part-green, .in-view').forEach(x => x.classList.remove('spot-green', 'part-green', 'in-view'));
+  document.getElementById('resume-sheet')?.querySelectorAll('.spot-green, .part-green, .in-view').forEach(x => x.classList.remove('spot-green', 'part-green', 'in-view'));
   await saveNow();
   const before = document.title;
   document.title = `${(d.name || 'Resume').replace(/[^\w -]+/g, '')} - Resume`;

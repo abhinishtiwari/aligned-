@@ -1,6 +1,7 @@
 """HTTP server: the single-page frontend from v1/frontend and the JSON API. Standard library only."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import mimetypes
@@ -42,10 +43,24 @@ class Handler(BaseHTTPRequestHandler):
     # ---------------------------------------------------------------- helpers
     def _ip(self) -> str:
         peer = self.client_address[0]
-        if self.settings.trust_proxy and peer in ("127.0.0.1", "::1"):
-            fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
-            if re.fullmatch(r"[0-9a-fA-F:.]{3,45}", fwd):
-                return fwd
+        if self.settings.trust_proxy:
+            try:
+                ip_obj = ipaddress.ip_address(peer.split("%")[0])
+                trusted_peer = ip_obj.is_loopback or ip_obj.is_private
+            except ValueError:
+                trusted_peer = False
+            if trusted_peer:
+                parts = [p.strip() for p in (self.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+                for fwd in reversed(parts):
+                    if re.fullmatch(r"[0-9a-fA-F:.]{3,45}", fwd):
+                        try:
+                            if ipaddress.ip_address(fwd.split("%")[0]).is_global:
+                                return fwd
+                        except ValueError:
+                            continue
+                for fwd in reversed(parts):
+                    if re.fullmatch(r"[0-9a-fA-F:.]{3,45}", fwd):
+                        return fwd
         return peer
 
     def _secure(self) -> bool:

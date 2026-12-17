@@ -17,7 +17,7 @@ MAX_DOCX_XML = 6 * 1024 * 1024            # zip-bomb guard for word/document.xml
 MAX_RESUME_CHARS = 40_000
 MAX_JD_CHARS = 20_000
 
-_BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff\ufffe\uffff]")
+_BAD = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ud800-\udfff\ufeff\ufffe\uffff]")
 _DELIMS = re.compile(r"<{3,}|>{3,}")
 
 

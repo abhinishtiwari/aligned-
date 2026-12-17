@@ -27,7 +27,15 @@ export function renderCheck(main) {
   const paste = h('textarea', { class: 'input', rows: 10, 'aria-label': 'Resume text', placeholder: 'Or paste your resume text here\u2026' });
   const driveInput = h('input', { class: 'input', type: 'url', inputmode: 'url', spellcheck: 'false', 'aria-label': 'Google Drive link', placeholder: 'https://drive.google.com/file/d/\u2026' });
   driveInput.value = draft.drive;
-  driveInput.addEventListener('input', () => { draft.drive = driveInput.value.trim(); paintHints(); });
+  driveInput.addEventListener('input', () => {
+    draft.drive = driveInput.value.trim();
+    if (draft.drive && draft.file) {
+      draft.file = null;
+      fileInput.value = '';
+      showFile(null);
+    }
+    paintHints();
+  });
   const go = h('button', { class: 'btn btn-primary btn-lg', type: 'submit' }, 'Read my resume', icon('i-arrow'));
   const left = app.me.checksLeft;
   const planSlug = app.me.plan || (app.me.pro ? 'pro' : app.me.paid ? 'paid' : 'free');
@@ -55,6 +63,10 @@ export function renderCheck(main) {
     if (!/\.(pdf|docx|txt)$/i.test(f.name)) { toast('Please choose a PDF, Word (.docx) or text file.', true); return; }
     if (f.size > MAX_FILE) { toast('This file is larger than 8 MB.', true); return; }
     draft.file = f;
+    if (draft.drive) {
+      draft.drive = '';
+      driveInput.value = '';
+    }
     showFile(f);
   };
   removeBtn.addEventListener('click', e => {
@@ -92,8 +104,16 @@ export function renderCheck(main) {
       return;
     }
     draft.resume = paste.value;
+    draft.drive = driveInput.value.trim();
+    if (draft.drive && !/^https?:\/\//i.test(draft.drive) && /^(drive|docs)\.google\.com\//i.test(draft.drive)) {
+      draft.drive = `https://${draft.drive}`;
+      driveInput.value = draft.drive;
+    } else if (/^http:\/\/(drive|docs)\.google\.com\//i.test(draft.drive)) {
+      draft.drive = draft.drive.replace(/^http:\/\//i, 'https://');
+      driveInput.value = draft.drive;
+    }
     if (!draft.file && !draft.drive && draft.resume.trim().length < 80) { err.textContent = 'Please upload your resume, add a Google Drive link, or paste its text.'; return; }
-    if (!draft.file && draft.drive && !/^https:\/\/(drive|docs)\.google\.com\//.test(draft.drive)) { err.textContent = 'Please paste a Google Drive link (it starts with https://drive.google.com).'; return; }
+    if (!draft.file && draft.drive && !/^https:\/\/(drive|docs|drive\.usercontent)\.google\.com\//i.test(draft.drive)) { err.textContent = 'Please paste a Google Drive link (it starts with https://drive.google.com).'; return; }
     busy(go, true, draft.file ? 'Uploading\u2026' : draft.drive ? 'Getting it from Google Drive\u2026' : 'Starting\u2026');
     try {
       // only the resume goes up here. The job, role and date are chosen on the next screens, after you confirm what we read.

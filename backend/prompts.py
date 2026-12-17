@@ -1,7 +1,13 @@
 """What we ask Gemini, and the exact JSON shape it must return. The AI judges; Python scores."""
 from __future__ import annotations
 
+import re
 from textutil import fence
+
+
+def _inline(text, limit: int = 120) -> str:
+    """Flattens single-line prompt header fields so untrusted newlines cannot inject fake instructions."""
+    return re.sub(r"\s+", " ", fence(str(text or ""))).strip()[:limit]
 
 PROMPT_VERSION = "v2.2"
 
@@ -147,7 +153,7 @@ def user_prompt(profile_json: str, answers_text: str, jd: str, title: str, compa
         parts.append(f"CHECKED BY THE PROGRAM: the dated jobs on this profile add up to about {years:g} years of work "
                      "(overlaps counted once, internships at half). Use this number in text you write.")
     if title or company:
-        parts.append(f"TARGET JOB: {fence(title) or 'not given'} at {fence(company) or 'not given'}")
+        parts.append(f"TARGET JOB: {_inline(title, 120) or 'not given'} at {_inline(company, 120) or 'not given'}")
     label = "JOB TEXT (a summary from a web search for this role, not one employer's post)" if job_from_search else "JOB DESCRIPTION"
     parts.append(f"{label}:\n<<<\n" + fence(jd).strip() + "\n>>>")
     if lines:
@@ -209,14 +215,14 @@ def roles_prompt(summary: str) -> str:
 
 def role_skills_prompt(role: str) -> str:
     return (f"Using web search, list the skills, tools and qualifications that employers in India ask for in job posts for the role "
-            f"\"{fence(role)[:100]}\". Output ONLY bullet lines starting with \"- \", 8 to 15 lines, each line one requirement written "
+            f"\"{_inline(role, 100)}\". Output ONLY bullet lines starting with \"- \", 8 to 15 lines, each line one requirement written "
             "the way job posts write it. If you cannot find job posts, output exactly: no data found.")
 
 
 # ---------------------------------------------------------------- step 8: market research (web search, plain lines)
 def market_prompt(role: str, company: str, jd: str) -> str:
-    return (f"Using web search, research the job market in India for: {fence(role) or 'this role'}"
-            + (f" at {fence(company)}" if company else "") + ".\nOutput ONLY lines in exactly these forms:\n"
+    return (f"Using web search, research the job market in India for: {_inline(role, 120) or 'this role'}"
+            + (f" at {_inline(company, 120)}" if company else "") + ".\nOutput ONLY lines in exactly these forms:\n"
             "DEMAND | <one sentence about hiring demand> | <name of the page or site it comes from> | <date or period of the data, or: not stated>\n"
             "SALARY | <range in INR lakhs per year, for fresher or entry level> | <name of the page or site it comes from> | <date or period of the data, or: not stated>\n"
             "COMPANY | <a company that is hiring for this role> | <name of the page or site it comes from> | <date or period, or: not stated>\n"
@@ -243,9 +249,9 @@ You get the candidate's confirmed profile (JSON), facts they confirmed, ONE inte
 
 
 def mock_prompt(profile_json: str, answers_text: str, role: str, question: str, answer: str) -> str:
-    return (f"TARGET ROLE: {fence(role) or 'not given'}\n\nPROFILE:\n<<<\n{fence(profile_json).strip()}\n>>>\n\n"
+    return (f"TARGET ROLE: {_inline(role, 120) or 'not given'}\n\nPROFILE:\n<<<\n{fence(profile_json).strip()}\n>>>\n\n"
             f"FACTS THE USER CONFIRMED:\n<<<\n{fence(answers_text).strip() or 'none'}\n>>>\n\n"
-            f"QUESTION: {fence(question).strip()}\n\nTHEIR ANSWER:\n<<<\n{fence(answer).strip()}\n>>>\n\nReturn the JSON now.")
+            f"QUESTION:\n<<<\n{fence(question).strip()}\n>>>\n\nTHEIR ANSWER:\n<<<\n{fence(answer).strip()}\n>>>\n\nReturn the JSON now.")
 
 
 # ---------------------------------------------------------------- skill test (10 questions before a skill is added)
@@ -267,7 +273,7 @@ QUIZ_SYSTEM = """You write a fair skill test for a student or fresher who says t
 
 
 def quiz_prompt(skill: str, role: str, job_excerpt: str) -> str:
-    return (f"SKILL: {fence(skill)[:80]}\nTARGET ROLE: {fence(role)[:120] or 'not given'}\n\n"
+    return (f"SKILL: {_inline(skill, 80)}\nTARGET ROLE: {_inline(role, 120) or 'not given'}\n\n"
             f"JOB EXCERPT:\n<<<\n{fence(job_excerpt)[:1200]}\n>>>\n\nReturn the JSON now.")
 
 
@@ -334,7 +340,7 @@ def dream_prompt(part: str, profile_json: str, title: str, company: str, job_exc
         if years and years > 0
         else "CHECKED BY THE PROGRAM: Entry-level / early-career profile (no multi-year experience claim unless written).\n\n"
     )
-    return (f"TARGET JOB: {fence(title) or 'not given'} at {fence(company) or 'not given'}\n\n"
+    return (f"TARGET JOB: {_inline(title, 120) or 'not given'} at {_inline(company, 120) or 'not given'}\n\n"
             + yrs_note
             + f"FULL JOB DESCRIPTION:\n<<<\n{fence(job_excerpt)[:12000]}\n>>>\n\n"
             + (f"JD REQUIREMENTS & CURRENT MATCH STATUS:\n<<<\n{fence(reqs_text)[:3000]}\n>>>\n\n" if reqs_text else "")
@@ -367,8 +373,8 @@ JD_FROM_PDF = ("Copy ALL text of this job description PDF as plain text in natur
 
 def research_prompt(role: str, company: str, jd: str, summary: str, gaps: str) -> str:
     """Certifications and project ideas for one job, found with web search. Plain lines, so the search can be used."""
-    return (f"Using web search, find what would most help a candidate for the job {fence(role) or 'in the job description'}"
-            + (f" at {fence(company)}" if company else "") + " in India.\n"
+    return (f"Using web search, find what would most help a candidate for the job {_inline(role, 120) or 'in the job description'}"
+            + (f" at {_inline(company, 120)}" if company else "") + " in India.\n"
             "Output ONLY lines in exactly these forms:\n"
             "CERT | <exact official name of a real certification> | <issuing organisation> | <job skill it covers> | "
             "<one sentence on why it helps for this job> | <name of the page or site where you found it>\n"
@@ -405,8 +411,8 @@ def guide_schema(strict: bool = True) -> dict:
 
 
 def guide_prompt(title: str, summary: str, skills: str, why: str, role: str, company: str, jd: str) -> str:
-    return (f"PROJECT: {fence(title)[:120]}\nIDEA: {fence(summary)[:400]}\nSKILLS IT SHOULD SHOW: {fence(skills)[:300]}\n"
-            f"WHY IT WAS SUGGESTED: {fence(why)[:300]}\nTARGET JOB: {fence(role) or 'not given'} at {fence(company) or 'not given'}\n\n"
+    return (f"PROJECT: {_inline(title, 120)}\nIDEA: {_inline(summary, 400)}\nSKILLS IT SHOULD SHOW: {_inline(skills, 300)}\n"
+            f"WHY IT WAS SUGGESTED: {_inline(why, 300)}\nTARGET JOB: {_inline(role, 120) or 'not given'} at {_inline(company, 120) or 'not given'}\n\n"
             f"JOB EXCERPT:\n<<<\n{fence(jd)[:1200]}\n>>>\n\n"
             "Write the build guide:\n"
             "- what: 2 to 3 sentences on what the finished project does.\n"

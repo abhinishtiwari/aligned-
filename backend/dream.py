@@ -876,7 +876,8 @@ def build(settings, data: dict, edits: dict) -> dict:
     """All suggestions for this job (nothing is put on the Dream CV). Returns {"meta": ..., "doc": the full suggested
     resume, used only to make the suggestion cards}."""
     f = Facts(data, edits)
-    ai = _ask(settings, "dream", f.prompt("all", f.resume), prompts.DREAM_SYSTEM, prompts.dream_schema("all"), 0.3, 150)
+    deadline = time.time() + 75.0
+    ai = _ask(settings, "dream", f.prompt("all", f.resume), prompts.DREAM_SYSTEM, prompts.dream_schema("all"), 0.3, 55)
     r = f.resume
     doc = copy.deepcopy(r)
     roles = clean_roles(ai, f) or [{"title": t, "reason": ""} for t in [one_line(data.get("targetRole"), 80), r.get("title")] if t][:1]
@@ -889,10 +890,14 @@ def build(settings, data: dict, edits: dict) -> dict:
     if not getattr(settings, "fake_ai", False):
         missed = _missing_improvable_slots(r.get("experience") or [], ch1, f, "exp") + _missing_improvable_slots(r.get("projects") or [], ch2, f, "proj")
         echo_lines = [f"{slot}: {cand}" for slot, _, cand in (sim1 + sim2)[:8]] + missed[:8]
-        if echo_lines:
-            retry_ai = _ask(settings, "dream-retry",
-                            f.prompt("all", f.resume, avoid="Upgrade ALL remaining weak/un-mirrored bullets cleanly without inventing facts:\n" + "\n".join(echo_lines)),
-                            prompts.DREAM_SYSTEM, prompts.dream_schema("all"), 0.5, 120)
+        rem = deadline - time.time()
+        if echo_lines and rem >= 22:
+            try:
+                retry_ai = _ask(settings, "dream-retry",
+                                f.prompt("all", f.resume, avoid="Upgrade ALL remaining weak/un-mirrored bullets cleanly without inventing facts:\n" + "\n".join(echo_lines)),
+                                prompts.DREAM_SYSTEM, prompts.dream_schema("all"), 0.5, min(35.0, rem))
+            except ApiError:
+                retry_ai = {}
             if retry_ai.get("experience"):
                 _, ch1_r, _, strong1_r = _bullets(retry_ai.get("experience"), r.get("experience") or [], f, "exp")
                 have_slots = {c["slot"] for c in ch1}
