@@ -1,2 +1,2 @@
-PyMySQL==2.2.8
+PyMySQL==1.2.4
 
