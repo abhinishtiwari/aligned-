@@ -1,0 +1,43 @@
+{
+  "titleOptions": ["Frontend Engineer", "Senior Frontend Engineer", "React Developer"],
+  "summary": "Frontend engineer with 4+ years of experience building React and TypeScript web apps, dashboards and responsive interfaces. Worked on performance, CI/CD with GitHub Actions and Docker, and REST services in NodeJS and Postgres. Led a team of 12 engineers.",
+  "skills": [
+    {"category": "Languages", "items": ["TypeScript", "JS", "HTML", "CSS"]},
+    {"category": "Frameworks and tools", "items": ["React", "Next.js", "Tailwind", "NodeJS", "Kubernetes"]},
+    {"category": "Cloud and data", "items": ["AWS", "Postgres", "Docker", "Git"]}
+  ],
+  "experience": [
+    {"index": 0, "bullets": [
+      {"from": 0, "text": "Built React and TypeScript dashboards used by 18,000+ monthly users"},
+      {"from": 1, "text": "Optimised bundle size, cutting page load time by 32%"},
+      {"from": 2, "text": "Spearheaded the migration of REST services to NodeJS and Postgres, saving 40% in costs"},
+      {"from": 9, "text": "Mentored 6 junior developers"}
+    ]},
+    {"index": 5, "bullets": [{"from": 0, "text": "This item does not exist"}]}
+  ],
+  "projects": [
+    {"index": 0, "bullets": [{"from": 0, "text": "Built a metrics dashboard with Next.js and TypeScript, with interactive charts"}]}
+  ],
+  "issues": [
+    {"kind": "spelling", "quote": "experiance", "problem": "\"experiance\" is misspelt.", "why": "Spelling mistakes make a resume look careless.", "fix": "experience"},
+    {"kind": "unclear", "quote": "Did CI/CD with Github Actions and Docker", "problem": "It does not say what you set up or why.", "why": "The job asks for CI/CD experience.", "fix": "Say what the pipeline did, for example builds and tests on every pull request."},
+    {"kind": "structure", "quote": "Worked on optimizing bundle size, page load time reduced by 32%", "problem": "Two ideas in one sentence with a passive ending.", "why": "Recruiters scan for clear actions and results.", "fix": "Optimised bundle size, cutting page load time by 32%."},
+    {"kind": "grammar", "quote": "This sentence is not in the resume", "problem": "x", "why": "x", "fix": "x"},
+    {"kind": "missing_summary", "quote": "", "problem": "No summary.", "why": "x", "fix": "x"}
+  ],
+  "certifications": [
+    {"name": "AWS Certified Developer - Associate", "issuer": "Amazon Web Services", "skill": "AWS", "why": "Shows you can build and deploy on AWS."},
+    {"name": "AWS Certified Cloud Practitioner", "issuer": "Amazon Web Services", "skill": "AWS", "why": "Already held."}
+  ],
+  "projectIdeas": [
+    {"title": "Accessible component library", "summary": "A small React component library with tests and docs.", "why": "The job asks for testing and accessibility.",
+     "skills": ["React Testing Library", "Jest"], "steps": ["Pick 6 components", "Write them in TypeScript", "Add Jest and React Testing Library tests", "Publish a Storybook"],
+     "showcase": "A GitHub repo with a live Storybook link and test coverage."},
+    {"title": "x", "summary": "", "why": "", "skills": [], "steps": [], "showcase": ""}
+  ],
+  "skillsToDevelop": [
+    {"skill": "Jest", "why": "The job asks for unit tests."},
+    {"skill": "Cooking", "why": "Not in the job."},
+    {"skill": "React", "why": "Already shown."}
+  ]
+}

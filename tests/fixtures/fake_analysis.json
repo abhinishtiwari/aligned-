@@ -1,0 +1,94 @@
+{
+  "candidateName": "Aarav Sharma",
+  "targetRole": "Senior Frontend Engineer",
+  "seniority": "Mid-level",
+  "verdict": "Solid React and TypeScript work with real numbers, but no testing tools and few results stated clearly.",
+  "strengths": ["React and Next.js in real products", "Shows real user numbers", "AWS certificate"],
+  "topActions": [
+    {"action": "Add a testing project with Jest or Playwright", "why": "The job asks for it and your resume shows none.", "effort": "medium"},
+    {"action": "Rewrite duty bullets as results", "why": "Several bullets start with 'Responsible for' or 'Helped'.", "effort": "low"},
+    {"action": "Name Core Web Vitals in your performance bullet", "why": "You cut load time but do not use the job's words.", "effort": "low"}
+  ],
+  "resume": {
+    "name": "Aarav Sharma",
+    "title": "Frontend Developer",
+    "contact": ["aarav.sharma@example.com", "+91 98765 43210", "Bengaluru", "github.com/aarav-dev"],
+    "summary": "Frontend developer with 4+ years experiance making web apps.",
+    "skills": [{"category": "Skills", "items": ["JS", "TS", "React", "Next.js", "HTML", "CSS", "Tailwind", "NodeJS", "Postgres", "AWS", "Docker", "Git"]}],
+    "experience": [
+      {"role": "Software Engineer", "company": "Northwind Cloud", "location": "Bengaluru", "dates": "Jan 2022 - Present",
+       "bullets": ["Responsible for building React and TS dashboards used by 18,000+ monthly users",
+                   "Worked on optimizing bundle size, page load time reduced by 32%",
+                   "Helped with migrating REST services to NodeJS and Postgres with team of 5",
+                   "Did CI/CD with Github Actions and Docker"]},
+      {"role": "Frontend Intern", "company": "PixelCraft Studio", "location": "", "dates": "Jun 2021 - Dec 2021",
+       "bullets": ["Assisted with responsive UI in JS and Tailwind for 12 client pages"]}
+    ],
+    "projects": [{"name": "PulseBoard - metrics dashboard", "tech": "Next.js, TypeScript",
+                  "bullets": ["Made a dashboard using Next.js and TypeScript with charts", "Integrated AWS S3 export"]}],
+    "education": [{"degree": "B.Tech Computer Science", "school": "National Institute of Technology", "dates": "2017 - 2021", "details": ""}],
+    "certifications": ["AWS Certified Cloud Practitioner"],
+    "achievements": []
+  },
+  "requirements": [
+    {"text": "4+ years of professional experience with JavaScript and TypeScript", "importance": "must", "status": "met", "evidence": "Responsible for building React and TS dashboards", "yearsRequired": 4, "knockout": true},
+    {"text": "Strong hands-on experience with React.js and Next.js", "importance": "must", "status": "met", "evidence": "Made a dashboard using Next.js and TypeScript", "yearsRequired": 0, "knockout": false},
+    {"text": "Proven track record optimizing web performance and Core Web Vitals", "importance": "must", "status": "partial", "evidence": "page load time reduced by 32%", "yearsRequired": 0, "knockout": false},
+    {"text": "Experience integrating RESTful APIs and PostgreSQL", "importance": "must", "status": "met", "evidence": "migrating REST services to NodeJS and Postgres", "yearsRequired": 0, "knockout": false},
+    {"text": "Experience with Amazon Web Services (AWS) and CI/CD pipelines", "importance": "must", "status": "met", "evidence": "Led the AWS migration for 40 microservices", "yearsRequired": 0, "knockout": false},
+    {"text": "Testing with Jest, React Testing Library or Playwright", "importance": "must", "status": "missing", "evidence": "No testing tools named", "yearsRequired": 0, "knockout": false},
+    {"text": "GraphQL and real-time data", "importance": "nice", "status": "missing", "evidence": "Not shown", "yearsRequired": 0, "knockout": false},
+    {"text": "Mentoring junior engineers", "importance": "nice", "status": "missing", "evidence": "Not shown", "yearsRequired": 0, "knockout": false},
+    {"text": "Kubernetes familiarity", "importance": "nice", "status": "missing", "evidence": "Not shown", "yearsRequired": 0, "knockout": false}
+  ],
+  "extraKeywords": [{"keyword": "real-time data", "importance": 2}, {"keyword": "blockchain", "importance": 5}],
+  "skillRadar": [
+    {"area": "React & Next.js", "you": 75, "job": 85}, {"area": "TypeScript", "you": 65, "job": 80},
+    {"area": "Performance", "you": 55, "job": 80}, {"area": "Testing", "you": 10, "job": 70},
+    {"area": "Cloud & CI/CD", "you": 60, "job": 60}, {"area": "APIs & data", "you": 60, "job": 65}
+  ],
+  "bulletNotes": [
+    {"text": "Responsible for building React and TS dashboards used by 18,000+ monthly users", "note": "Start with what you built; the number is good."},
+    {"text": "Worked on optimizing bundle size, page load time reduced by 32%", "note": "Lead with the 32% result and name Core Web Vitals if true."},
+    {"text": "Helped with migrating REST services to NodeJS and Postgres with team of 5", "note": "Say what part you did."},
+    {"text": "Did CI/CD with Github Actions and Docker", "note": "Too short; say what the pipeline did."},
+    {"text": "Assisted with responsive UI in JS and Tailwind for 12 client pages", "note": "Fine for an internship."},
+    {"text": "Made a dashboard using Next.js and TypeScript with charts", "note": "Add who used it."},
+    {"text": "Integrated AWS S3 export", "note": "Say why it mattered."}
+  ],
+  "atsChecks": [
+    {"check": "Contact details", "status": "pass", "detail": "Email and phone found."},
+    {"check": "Section headings", "status": "pass", "detail": "Standard headings."},
+    {"check": "Date format", "status": "warn", "detail": "Month-year for jobs, years only for education."},
+    {"check": "Job titles", "status": "pass", "detail": "Clear."},
+    {"check": "Length", "status": "pass", "detail": "One page."},
+    {"check": "Layout", "status": "pass", "detail": "Single column."}
+  ],
+  "issues": [
+    {"severity": "medium", "area": "Summary", "original": "Frontend developer with 4+ years experiance making web apps.", "problem": "Spelling mistake: 'experiance'.", "fix": "Correct the spelling and name your main skills."},
+    {"severity": "high", "area": "Experience", "original": "Responsible for building React and TS dashboards used by 18,000+ monthly users", "problem": "Reads like a duty, not a result.", "fix": "Start with 'Built'."},
+    {"severity": "medium", "area": "Skills", "original": "JS, TS", "problem": "Short forms may not be matched.", "fix": "Write JavaScript and TypeScript."}
+  ],
+  "learningPlan": [
+    {"skill": "Playwright", "priority": "must", "effort": "practice", "hours": 8, "why": "The job asks for UI testing.", "resources": ["Playwright official docs", "Testing JavaScript by Kent C. Dodds"], "project": "Write end-to-end tests for PulseBoard login and charts."},
+    {"skill": "Core Web Vitals", "priority": "should", "effort": "practice", "hours": 6, "why": "The job names it.", "resources": ["web.dev Core Web Vitals guide"], "project": "Measure and fix LCP on PulseBoard."},
+    {"skill": "GraphQL", "priority": "nice", "effort": "framework", "hours": 20, "why": "Nice to have.", "resources": ["graphql.org learn"], "project": "Add a GraphQL API to PulseBoard."}
+  ],
+  "suggestions": [
+    {"section": "summary", "itemIndex": -1, "bulletIndex": -1, "type": "Summary", "before": "Frontend developer with 4+ years experiance making web apps.", "after": "Frontend developer with 4+ years of experience building React, Next.js and TypeScript web apps used by thousands of people.", "reason": "Fixes the spelling and names your main skills."},
+    {"section": "title", "itemIndex": -1, "bulletIndex": -1, "type": "Clarity", "before": "Frontend Developer", "after": "Senior Frontend Engineer", "reason": "Matches the job title."},
+    {"section": "experience", "itemIndex": 0, "bulletIndex": 0, "type": "Impact", "before": "Responsible for building React and TS dashboards used by 18,000+ monthly users", "after": "Built React and TypeScript dashboards used by 18,000+ monthly users, cutting report time by 45%.", "reason": "Starts with a strong verb."},
+    {"section": "experience", "itemIndex": 0, "bulletIndex": 1, "type": "Impact", "before": "Worked on optimizing bundle size, page load time reduced by 32%", "after": "Cut page load time by 32% by shrinking the bundle size with code splitting.", "reason": "Leads with the result."},
+    {"section": "experience", "itemIndex": 0, "bulletIndex": 2, "type": "Impact", "before": "Helped with migrating REST services to NodeJS and Postgres with team of 5", "after": "Led the migration of REST services to Node.js and PostgreSQL in a team of 5.", "reason": "Clearer."},
+    {"section": "experience", "itemIndex": 0, "bulletIndex": 3, "type": "Clarity", "before": "Did CI/CD with Github Actions and Docker", "after": "Did CI/CD with Github Actions and Docker.", "reason": "Punctuation."},
+    {"section": "projects", "itemIndex": 0, "bulletIndex": 0, "type": "Impact", "before": "Made a dashboard using Next.js and TypeScript with charts", "after": "Built a Next.js and TypeScript metrics dashboard with live charts for [N] users, leveraging a robust data layer.", "reason": "Shows scale."},
+    {"section": "projects", "itemIndex": 0, "bulletIndex": 1, "type": "Impact", "before": "Integrated AWS S3 export", "after": "Added CSV export to AWS S3 so users can download reports in [X] seconds.", "reason": "Says why it mattered."},
+    {"section": "skills", "itemIndex": 0, "bulletIndex": -1, "type": "Keyword", "before": "JS, TS, React, Next.js, HTML, CSS, Tailwind, NodeJS, Postgres, AWS, Docker, Git", "after": "JavaScript, TypeScript, React, Next.js, HTML, CSS, Tailwind CSS, Node.js, PostgreSQL, AWS, Docker, Git, Jest", "reason": "Uses the job's spelling."},
+    {"section": "experience", "itemIndex": 7, "bulletIndex": 0, "type": "Impact", "before": "A bullet that does not exist", "after": "Something", "reason": "Broken."}
+  ],
+  "coverLetter": "Dear Hiring Manager,\n\nI am applying for the Senior Frontend Engineer role at Lumen Labs. Over the last [X] years I have built React and TypeScript dashboards used by 18,000+ monthly users and cut page load time by 32%. I am a passionate developer and I spearheaded our move to Node.js and PostgreSQL. I improved conversion by [X%].\n\nI would love to bring the same care for fast, reliable interfaces to your team.\n\nSincerely,\n[Your Name]",
+  "interview": [
+    {"question": "How did you cut page load time by 32%?", "why": "They want proof of performance work.", "tip": "Walk through the bundle analysis and code splitting you did."},
+    {"question": "How do you test React components?", "why": "Testing is a must-have.", "tip": "Be honest that you are learning Playwright; describe what you tested by hand for [X] users."}
+  ]
+}

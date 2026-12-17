@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.git
+.backup
+.kiro
+__pycache__
+*.pyc
+aligned.db
+data
+logs
+demo_resumes
+docs
+tests

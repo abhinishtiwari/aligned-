@@ -1,0 +1,28 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+
+# Databases & runtime data
+aligned.db
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+data/
+logs/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local backups, IDE scratch & sample binaries
+.backup/
+.kiro/
+brain.md
+demo_resumes/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+{"questions": [
+  {"topic": "years", "question": "How many years have you worked in total?", "why": "The resume has no total.", "hint": "for example: 2 years", "kind": "text", "options": []},
+  {"topic": "tools", "question": "Which testing tools have you used in your projects?", "why": "Testing is asked for in many jobs.", "hint": "for example: Jest, Playwright", "kind": "multi", "options": ["Jest", "Playwright", "Cypress", "None of these"]},
+  {"topic": "cloud", "question": "Which cloud platform have you deployed to, if any?", "why": "Many tech jobs ask for it.", "hint": "for example: AWS, Vercel", "kind": "choice", "options": ["AWS", "Azure", "Google Cloud", "Vercel or Netlify", "None"]},
+  {"topic": "sales", "question": "What sales targets did you reach?", "why": "Not for this field.", "hint": "", "kind": "text", "options": []},
+  {"topic": "internship", "question": "Were your internships paid or unpaid?", "why": "Helps judge your experience.", "hint": "paid or unpaid", "kind": "choice", "options": ["Paid", "Unpaid"]},
+  {"topic": "certificates", "question": "Do you have any courses or certificates that are not on your resume?", "why": "They can prove skills.", "hint": "name of the course", "kind": "choice", "options": ["Only one option is not a real choice"]},
+  {"topic": "tools", "question": "Which testing tools have you used in your projects?", "why": "duplicate on purpose", "hint": "", "kind": "text", "options": []}
+]}

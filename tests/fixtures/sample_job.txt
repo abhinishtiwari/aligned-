@@ -1,0 +1,19 @@
+Senior Frontend Engineer - Lumen Labs, Bengaluru
+We build fast web tools for small businesses across India.
+
+What you will do:
+- Build and ship product features in React and Next.js
+- Work with designers and backend engineers
+
+Requirements:
+- 4+ years of professional experience with JavaScript and TypeScript
+- Strong hands-on experience with React.js and Next.js
+- Proven track record optimizing web performance and Core Web Vitals
+- Experience integrating RESTful APIs and PostgreSQL
+- Experience with Amazon Web Services (AWS) and CI/CD pipelines
+- Testing with Jest, React Testing Library or Playwright
+
+Nice to have:
+- GraphQL and real-time data
+- Mentoring junior engineers
+- Kubernetes familiarity

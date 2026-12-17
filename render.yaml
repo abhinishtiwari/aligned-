@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: aligned
+    runtime: python
+    plan: free
+    buildCommand: python --version
+    startCommand: python backend/main.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: TRUST_PROXY
+        value: "1"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: PROMO_CODES
+        sync: false
+      - key: PAID_PROMO_CODES
+        sync: false
+      - key: OWNER_EMAILS
+        sync: false

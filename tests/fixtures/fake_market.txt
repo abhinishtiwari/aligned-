@@ -1,0 +1,4 @@
+DEMAND | Frontend roles are listed in many Indian cities | Sample job board | 2026
+SALARY | 4-8 LPA for freshers | Sample job board | 2026
+SALARY | 6-10 LPA for freshers | some unknown blog | not stated
+COMPANY | Acme Labs | Sample job board | 2026

@@ -1,0 +1,19 @@
+{
+  "what": "A small web app that measures how fast a list of pages loads for real visitors and shows the trend over time.",
+  "problem": "Small businesses do not know which pages are slow for their customers, so they lose visitors without knowing why.",
+  "why": "It shows you can measure and improve web performance, which this job asks for.",
+  "users": "A shop owner and the developer who looks after the site.",
+  "features": [{"name": "Add pages to watch", "detail": "The owner enters the pages to measure."},
+               {"name": "Daily measurements", "detail": "Each page is measured once a day and the results are stored."},
+               {"name": "Trend view", "detail": "A chart shows each page getting faster or slower."},
+               {"name": "Use `npm run measure`", "detail": "code is not allowed in a guide"}],
+  "workflow": ["The owner adds the pages to watch.", "Every day the app measures each page.", "The results are stored.", "The dashboard shows the trend."],
+  "architecture": [{"part": "Dashboard", "role": "Shows the pages and their trend."}, {"part": "Measurement service", "role": "Measures each page on a schedule."},
+                   {"part": "Data store", "role": "Keeps every measurement with its date."}],
+  "plan": [{"phase": "Plan the screens", "goal": "You know what each screen shows.", "tasks": ["Sketch the dashboard", "List the data each screen needs"]},
+           {"phase": "Measure one page", "goal": "One page is measured and saved.", "tasks": ["Measure a page", "Save the result"]},
+           {"phase": "Show the trend", "goal": "The chart works.", "tasks": ["Draw the chart", "Add the page list"]}],
+  "outcome": "A dashboard where you add pages and see their speed every day.",
+  "showcase": "A short demo video and a README with screenshots.",
+  "resumeLine": "Built a page-speed dashboard that tracks [X] pages and cut load time by 40%."
+}

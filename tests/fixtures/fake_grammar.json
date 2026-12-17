@@ -1,0 +1,8 @@
+{
+  "issues": [
+    {"slot": "exp:0:b:3", "text": "Github", "fix": "GitHub", "kind": "spelling", "why": "The company writes it GitHub."},
+    {"slot": "exp:0:b:0", "text": "18,000+", "fix": "25,000+", "kind": "grammar", "why": "A fix may never change a number."},
+    {"slot": "summary", "text": "words that are not there", "fix": "x", "kind": "grammar", "why": "x"},
+    {"slot": "nope:1", "text": "x", "fix": "y", "kind": "grammar", "why": "x"}
+  ]
+}

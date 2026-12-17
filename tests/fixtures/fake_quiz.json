@@ -1,0 +1,14 @@
+{"questions": [
+  {"question": "Test question one about the skill?", "options": ["Right one", "Wrong one a", "Wrong one b", "Wrong one c"], "answer": 0, "explain": "Because one."},
+  {"question": "Test question two about the skill?", "options": ["Wrong two a", "Right two", "Wrong two b", "Wrong two c"], "answer": 1, "explain": "Because two."},
+  {"question": "Test question three about the skill?", "options": ["Wrong three a", "Wrong three b", "Right three", "Wrong three c"], "answer": 2, "explain": "Because three."},
+  {"question": "Test question four about the skill?", "options": ["Wrong four a", "Wrong four b", "Wrong four c", "Right four"], "answer": 3, "explain": "Because four."},
+  {"question": "Test question five about the skill?", "options": ["Right five", "Wrong five a", "Wrong five b", "Wrong five c"], "answer": 0, "explain": "Because five."},
+  {"question": "Test question six about the skill?", "options": ["Wrong six a", "Right six", "Wrong six b", "Wrong six c"], "answer": 1, "explain": "Because six."},
+  {"question": "Test question seven about the skill?", "options": ["Wrong seven a", "Wrong seven b", "Right seven", "Wrong seven c"], "answer": 2, "explain": "Because seven."},
+  {"question": "Test question eight about the skill?", "options": ["Wrong eight a", "Wrong eight b", "Wrong eight c", "Right eight"], "answer": 3, "explain": "Because eight."},
+  {"question": "Test question nine about the skill?", "options": ["Right nine", "Wrong nine a", "Wrong nine b", "Wrong nine c"], "answer": 0, "explain": "Because nine."},
+  {"question": "Test question ten about the skill?", "options": ["Wrong ten a", "Right ten", "Wrong ten b", "Wrong ten c"], "answer": 1, "explain": "Because ten."},
+  {"question": "A broken question with three options?", "options": ["a", "b", "c"], "answer": 0, "explain": "dropped"},
+  {"question": "Test question one about the skill?", "options": ["w", "x", "y", "z"], "answer": 0, "explain": "duplicate, dropped"}
+]}

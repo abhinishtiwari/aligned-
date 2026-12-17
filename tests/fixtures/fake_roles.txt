@@ -1,0 +1,4 @@
+ROLE | Frontend Developer | Your projects use React and TypeScript | Many openings are listed on job boards
+ROLE | UI Engineer | You built dashboards | no data found
+ROLE | QA Automation Engineer | You wrote Jest tests | Hiring is steady
+ROLE | Frontend Developer | duplicate on purpose | x

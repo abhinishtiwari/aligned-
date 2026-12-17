@@ -1,0 +1,5 @@
+- Strong React and TypeScript skills
+- Experience with Jest or Playwright for testing
+- Good knowledge of REST APIs
+- Git and CI/CD basics
+- Understanding of web performance

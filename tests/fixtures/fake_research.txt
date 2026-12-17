@@ -1,0 +1,6 @@
+Here is what I found.
+CERT | AWS Certified Developer - Associate | Amazon Web Services | AWS | Shows you can build and deploy apps on AWS. | AWS Certification - Amazon Web Services
+CERT | AWS Certified Cloud Practitioner | Amazon Web Services | AWS | Already held by the candidate. | aws.amazon.com
+CERT | Meta Front-End Developer Professional Certificate | Meta | React | Covers React and front-end testing. | some blog
+PROJECT | Core Web Vitals dashboard | A Next.js app that measures LCP, CLS and INP for a list of pages. | Core Web Vitals, Next.js | The job asks for web performance work. | Set up Next.js; Add the web-vitals library; Store the results; Chart them; Deploy it | web.dev - Core Web Vitals
+PROJECT | x | too short | | | |

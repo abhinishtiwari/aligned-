@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aligned — Know what your resume actually proves</title>
+  <meta name="description" content="Upload your resume and paste a job. Aligned checks every requirement with proof from your resume, calculates transparent ATS Score and Resume Quality, and lets you fix issues right on a 50-50 Dream CV.">
+  <meta name="theme-color" content="#FAF7F2">
+  <meta name="color-scheme" content="light">
+  <meta property="og:title" content="Aligned — does your resume fit this job?">
+  <meta property="og:description" content="Every requirement checked with proof from your resume. A score that never changes for the same input. Edits you approve.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Aligned">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Aligned — does your resume fit this job?">
+  <meta name="robots" content="index,follow">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="./fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="./css/theme.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Aligned","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Checks a resume against one job post. Every requirement is shown with a quote from your resume, a fixed-rule score and edits you approve.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="stage-bg" aria-hidden="true"></div>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="#/" aria-label="Aligned home">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg>
+        <span>Aligned</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Main"></nav>
+      <div class="nav-right" id="nav-right"></div>
+      <button class="menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="boot" aria-hidden="true"><span class="spinner"></span></div>
+    <noscript><div class="plain-box"><h1>Aligned: check your resume against a job</h1><p>Aligned compares your resume with one job post. Every requirement is shown with a quote from your resume, the score comes from fixed rules, and you approve every edit. Please turn on JavaScript to use it.</p><ul><li>Requirement-by-requirement proof</li><li>Transparent ATS Score and Resume Quality</li><li>Edit on a live A4 resume, export PDF or Word</li></ul></div></noscript>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <div class="footer-brand">
+        <a class="brand brand-sm" href="#/"><svg class="brand-mark" width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><use href="#logo"/></svg><span>Aligned</span></a>
+        <p class="footer-trust">No ads, no tracking pixels · Uploaded resume files are never stored permanently</p>
+        <p>Know what your resume actually proves · Built by <a class="studio-link" href="https://www.s3cubes.com/" target="_blank" rel="noopener noreferrer">S3 Cubes Innovations</a></p>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        
+        <a href="https://www.s3cubes.com/" target="_blank" rel="noopener noreferrer">S3 Cubes Studio ↗</a>
+        <button type="button" class="linkish" data-legal="privacy">Privacy</button>
+        <button type="button" class="linkish" data-legal="terms">Terms</button>
+        <a href="#" id="contact-link" hidden>Contact</a>
+      </nav>
+      <p class="footer-note">© 2026 S3 Cubes Innovations Pvt. Ltd. (Indore, India) · Aligned</p>
+    </div>
+  </footer>
+
+  <dialog id="dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
+  <dialog id="legal-dialog" class="dialog wide" aria-labelledby="legal-title"></dialog>
+  <dialog id="confirm-dialog" class="dialog dialog-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text"></dialog>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <svg width="0" height="0" class="sprite" aria-hidden="true">
+    <defs>
+      <linearGradient id="brand-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1F1D1A"/><stop offset="1" stop-color="#1F1D1A"/></linearGradient>
+      <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8C857B"/><stop offset="1" stop-color="#1F1D1A"/></linearGradient>
+      <linearGradient id="gain-grad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C2512D"/><stop offset="1" stop-color="#1F1D1A"/></linearGradient>
+    </defs>
+    <symbol id="logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#1F1D1A"/><path d="M7.5 11h10.5M7.5 16h17M7.5 21h10.5" stroke="#FFFDF9" stroke-width="2.4" stroke-linecap="square" fill="none"/><rect x="21" y="9" width="4" height="4" rx="1" fill="#C2512D"/><rect x="21" y="19" width="4" height="4" fill="#FFFDF9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="2"/><path d="M9 7V5h6v2M3.5 12.5h17"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4 7l1.5 1.5L8 6M4 12l1.5 1.5L8 11M4 17h3"/></symbol>
+    <symbol id="i-audit" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7l1.5 1.5L8 6M4 12l1.5 1.5L8 11M4 17h3"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M9 9.5v10"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+    <symbol id="i-equal" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3z"/><path d="M14 6v12" stroke-dasharray="2 2"/></symbol>
+    <symbol id="i-start" viewBox="0 0 24 24"><path d="M12 4.5l7.5 7.5-7.5 7.5-7.5-7.5z"/></symbol>
+    <symbol id="i-elevate" viewBox="0 0 24 24"><path d="M6.5 12L12 6.5 17.5 12"/><path d="M6.5 17.5L12 12l5.5 5.5"/></symbol>
+    <symbol id="i-infinite" viewBox="0 0 24 24"><path d="M6.8 15.5a3.5 3.5 0 1 1 0-7c2.7 0 4.3 3.5 5.2 3.5s2.5-3.5 5.2-3.5a3.5 3.5 0 1 1 0 7c-2.7 0-4.3-3.5-5.2-3.5s-2.5 3.5-5.2 3.5z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  </svg>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
