@@ -320,7 +320,7 @@ def proves(term: str, text_norm: str) -> bool:
         ):
             return True
     return False
-
+    
 
 def terms_in(text: str) -> list:
     """Known skills named in text: longest first, one name per alias group, disambiguating cased skills like Spark/Rust/.NET."""
