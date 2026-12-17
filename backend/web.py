@@ -176,7 +176,9 @@ class Server(ThreadingHTTPServer):
 
 
 def make_server(settings) -> Server:
-    store.init(settings.data_dir, turso_url=settings.turso_url, turso_token=settings.turso_token)
+    store.init(settings.data_dir, turso_url=settings.turso_url, turso_token=settings.turso_token,
+               tidb={"host": settings.tidb_host, "port": settings.tidb_port, "user": settings.tidb_user,
+                     "password": settings.tidb_password, "database": settings.tidb_database, "ca": settings.tidb_ca})
     store.purge_expired()
     jobs.configure(settings.max_concurrent_checks)
     Handler.settings = settings

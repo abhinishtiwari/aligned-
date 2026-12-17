@@ -3,7 +3,7 @@ services:
     name: aligned
     runtime: python
     plan: free
-    buildCommand: python --version
+    buildCommand: pip install -r requirements.txt
     startCommand: python backend/main.py
     healthCheckPath: /api/health
     envVars:
@@ -13,6 +13,18 @@ services:
         value: "1"
       - key: GEMINI_API_KEY
         sync: false
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_DATABASE
+        value: aligned
+      - key: TIDB_CA_PATH
+        value: isrgrootx1.pem
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN

@@ -1,7 +1,10 @@
-"""SQLite database in DATA_DIR (ignored by git). One short connection per call; closed every time (Windows file locks)."""
+"""Database layer. Local SQLite in DATA_DIR by default (ignored by git); Turso or TiDB Cloud when configured (TiDB wins).
+SQLite: one short connection per call, closed every time (Windows file locks)."""
 from __future__ import annotations
 
+import decimal
 import json
+import re
 import secrets
 import sqlite3
 import threading
@@ -292,6 +295,236 @@ class _TursoConn:
             self._in_tx = False
 
 
+# ---------------------------------------------------------------- TiDB Cloud (MySQL protocol, PyMySQL)
+# The rest of this file is written in SQLite SQL. _TidbConn translates each statement on the way out, so one set of
+# queries serves SQLite (local), Turso and TiDB. The tables are created from the MySQL-flavoured TIDB_SCHEMA below.
+_tidb: dict = {}
+_tl = threading.local()
+_IDLE_PING = 60   # seconds a pooled connection may sit idle before it is checked again
+
+TIDB_SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS users(
+  id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  role VARCHAR(255) NOT NULL DEFAULT '',
+  pw_salt BLOB NOT NULL,
+  pw_hash BLOB NOT NULL,
+  pro_until BIGINT NOT NULL DEFAULT 0,
+  plan VARCHAR(32) NOT NULL DEFAULT 'free',
+  checks_used INT NOT NULL DEFAULT 0,
+  check_limit INT NOT NULL DEFAULT 1,
+  created_at BIGINT NOT NULL,
+  UNIQUE KEY users_email (email))""",
+    """CREATE TABLE IF NOT EXISTS sessions(
+  token_hash VARCHAR(128) NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  created_at BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL,
+  KEY sessions_by_user (user_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS reports(
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  role VARCHAR(255) NOT NULL DEFAULT '',
+  company VARCHAR(255) NOT NULL DEFAULT '',
+  score INT NULL,
+  grade VARCHAR(16) NULL,
+  data_json LONGTEXT NOT NULL,
+  edits_json LONGTEXT NULL,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL,
+  KEY reports_by_user (user_id, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS profiles(
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  src_hash VARCHAR(128) NOT NULL,
+  data_json LONGTEXT NOT NULL,
+  target_json LONGTEXT NULL,
+  questions_json LONGTEXT NULL,
+  answers_json LONGTEXT NULL,
+  confirmed TINYINT NOT NULL DEFAULT 0,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL,
+  KEY profiles_by_user (user_id, src_hash),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS progress(
+  report_id VARCHAR(64) NOT NULL,
+  user_id BIGINT NOT NULL,
+  skill VARCHAR(255) NOT NULL,
+  done TINYINT NOT NULL DEFAULT 0,
+  proof VARCHAR(1000) NOT NULL DEFAULT '',
+  updated_at BIGINT NOT NULL,
+  PRIMARY KEY (report_id, skill),
+  FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS readiness(
+  seq BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  report_id VARCHAR(64) NOT NULL,
+  `at` BIGINT NOT NULL,
+  score INT NOT NULL,
+  demonstrated INT NOT NULL DEFAULT 0,
+  total INT NOT NULL DEFAULT 0,
+  KEY readiness_by_report (report_id, `at`),
+  FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS quizzes(
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  report_id VARCHAR(64) NOT NULL,
+  user_id BIGINT NOT NULL,
+  skill VARCHAR(255) NOT NULL,
+  data_json LONGTEXT NOT NULL,
+  n_right INT NULL,
+  total INT NULL,
+  passed TINYINT NULL,
+  created_at BIGINT NOT NULL,
+  done_at BIGINT NULL,
+  KEY quizzes_by_report (report_id, skill),
+  FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS help_requests(
+  report_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  wants VARCHAR(500) NOT NULL,
+  note VARCHAR(4000) NOT NULL DEFAULT '',
+  preferred VARCHAR(500) NOT NULL DEFAULT '',
+  role VARCHAR(255) NOT NULL DEFAULT '',
+  status VARCHAR(32) NOT NULL DEFAULT 'new',
+  created_at BIGINT NOT NULL,
+  FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)""",
+    """CREATE TABLE IF NOT EXISTS usage_daily(
+  user_id BIGINT NOT NULL,
+  day VARCHAR(10) NOT NULL,
+  checks INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (user_id, day))""",
+]
+
+
+def _to_mysql(sql: str) -> str:
+    """SQLite SQL used in this file -> MySQL/TiDB SQL. Only the forms this file really uses."""
+    s = sql.replace("%", "%%").replace("?", "%s")
+    s = re.sub(r"ON CONFLICT\s*\([^)]*\)\s*DO UPDATE SET", "ON DUPLICATE KEY UPDATE", s, flags=re.I)
+    s = re.sub(r"\bexcluded\.(\w+)", r"VALUES(\1)", s, flags=re.I)
+    s = re.sub(r"\bMAX\(", "GREATEST(", s)          # this file only uses MAX(a, b) as a two-value maximum
+    s = re.sub(r"\browid\b", "seq", s)              # readiness has an auto id called seq
+    s = re.sub(r"(?<![\w`])at(?![\w`])", "`at`", s)  # `at` is a column name in readiness
+    return s
+
+
+def _plain(v):
+    if isinstance(v, decimal.Decimal):
+        return int(v) if v == v.to_integral_value() else float(v)
+    return v
+
+
+class _TidbCursor:
+    def __init__(self, cur=None):
+        self._rows, self._pos, self.rowcount, self.lastrowid = [], 0, 0, None
+        if cur is not None:
+            self.rowcount = max(0, int(cur.rowcount or 0))
+            self.lastrowid = cur.lastrowid or None
+            if cur.description:
+                cols = [d[0] for d in cur.description]
+                self._rows = [_Row(cols, [_plain(x) for x in r]) for r in cur.fetchall()]
+
+    def fetchone(self):
+        if self._pos >= len(self._rows):
+            return None
+        self._pos += 1
+        return self._rows[self._pos - 1]
+
+    def fetchall(self):
+        out = self._rows[self._pos:]
+        self._pos = len(self._rows)
+        return out
+
+
+def _tidb_connect():
+    import pymysql
+    from pymysql.constants import CLIENT
+    kw = dict(host=_tidb["host"], port=int(_tidb.get("port") or 4000), user=_tidb["user"], password=_tidb["password"],
+              database=_tidb.get("database") or "aligned", charset="utf8mb4", autocommit=False,
+              connect_timeout=10, read_timeout=30, write_timeout=30, client_flag=CLIENT.FOUND_ROWS)
+    if _tidb.get("ca"):
+        kw.update(ssl_ca=_tidb["ca"], ssl_verify_cert=True, ssl_verify_identity=True)
+    else:
+        kw.update(ssl={}, ssl_verify_identity=True)     # TiDB Cloud needs TLS; no CA file = the system's CA list
+    return pymysql.connect(**kw)
+
+
+class _TidbConn:
+    """One thread keeps one pooled connection. Every 'with' is one transaction (commit on success, rollback on error)."""
+
+    def __enter__(self) -> _TidbConn:
+        self._n = 0
+        con = getattr(_tl, "con", None)
+        if con is not None and time.time() - getattr(_tl, "used", 0) > _IDLE_PING:
+            try:
+                con.ping(reconnect=True)
+            except Exception:
+                con = None
+        if con is None:
+            con = self._open()
+        self.con = con
+        return self
+
+    def _open(self):
+        import pymysql
+        try:
+            con = _tidb_connect()
+        except pymysql.err.MySQLError as exc:
+            raise sqlite3.OperationalError(f"TiDB connection failed: {exc}") from exc
+        _tl.con = con
+        return con
+
+    def _run(self, sql: str, params):
+        import pymysql
+        cur = self.con.cursor()
+        try:
+            cur.execute(sql, tuple(params) if params else None)
+        except pymysql.err.IntegrityError as exc:
+            raise sqlite3.IntegrityError(str(exc)) from exc
+        except pymysql.err.OperationalError as exc:
+            if self._n == 0 and exc.args and exc.args[0] in (2006, 2013, 2003):   # the pooled connection had gone away
+                self.con = self._open()
+                cur = self.con.cursor()
+                try:
+                    cur.execute(sql, tuple(params) if params else None)
+                except pymysql.err.MySQLError as exc2:
+                    raise sqlite3.OperationalError(str(exc2)) from exc2
+            else:
+                raise sqlite3.OperationalError(str(exc)) from exc
+        except pymysql.err.MySQLError as exc:
+            raise sqlite3.OperationalError(str(exc)) from exc
+        return cur
+
+    def execute(self, sql: str, params=()) -> _TidbCursor:
+        if sql.lstrip().upper().startswith(("PRAGMA", "VACUUM")):
+            return _TidbCursor()
+        cur = self._run(_to_mysql(sql), params)
+        self._n += 1
+        return _TidbCursor(cur)
+
+    def executescript(self, script) -> None:
+        for stmt in (script if isinstance(script, list) else _split_sql(script)):
+            self.execute(stmt)
+
+    def __exit__(self, exc_type, *_):
+        _tl.used = time.time()
+        try:
+            self.con.rollback() if exc_type else self.con.commit()
+        except Exception:
+            _tl.con = None
+            try:
+                self.con.close()
+            except Exception:
+                pass
+            if not exc_type:
+                raise
+
+
 class _Conn:
     def __enter__(self) -> sqlite3.Connection:
         if _path is None:
@@ -308,22 +541,34 @@ class _Conn:
             self.con.close()
 
 
-def db() -> _Conn | _TursoConn:
+def db() -> _Conn | _TursoConn | _TidbConn:
+    if _tidb.get("host"):
+        return _TidbConn()
     if _turso_url:
         return _TursoConn(_turso_url, _turso_token)
     return _Conn()
 
 
 def db_label() -> str:
+    if _tidb.get("host"):
+        return f"TiDB ({_tidb['host']})"
     if _turso_url:
         return f"Turso ({urlsplit(_turso_url).netloc})"
     return str(_path) if _path else "uninitialized"
 
 
-def init(data_dir: Path, turso_url: str = "", turso_token: str = "") -> Path | str:
-    global _path, _turso_url, _turso_token
+def init(data_dir: Path, turso_url: str = "", turso_token: str = "", tidb: dict | None = None) -> Path | str:
+    """tidb = {host, port, user, password, database, ca}; when it has a host, TiDB is used and the other two are ignored."""
+    global _path, _turso_url, _turso_token, _tidb
+    _tidb = dict(tidb) if tidb and tidb.get("host") else {}
+    _tl.con = None
     _turso_url = turso_url.strip().rstrip("/")
     _turso_token = turso_token.strip()
+    if _tidb:
+        _path = None
+        with _lock, db() as con:
+            con.executescript(TIDB_SCHEMA)
+        return db_label()
     if _turso_url:
         _path = None
     else:

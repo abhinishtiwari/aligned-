@@ -1,4 +1,4 @@
-"""Settings. Read once from v1/.env (wins) and the environment, with safe defaults."""
+﻿"""Settings. Read once from v1/.env (wins) and the environment, with safe defaults."""
 from __future__ import annotations
 
 import os
@@ -44,6 +44,12 @@ class Settings:
     log_dir: Path = ROOT / "logs"
     turso_url: str = ""
     turso_token: str = ""
+    tidb_host: str = ""          # TiDB Cloud (MySQL protocol). When set it wins over Turso and local SQLite.
+    tidb_port: int = 4000
+    tidb_user: str = ""
+    tidb_password: str = ""
+    tidb_database: str = "aligned"
+    tidb_ca: str = ""            # path to the CA file (isrgrootx1.pem), relative to v1/
     promo_codes: tuple = ()
     paid_promo_codes: tuple = ()
     pro_days: int = 30
@@ -83,6 +89,10 @@ def load(env_file: Path | None = None, overrides: dict | None = None) -> Setting
     if turso_url.lower().startswith("libsql://"):
         turso_url = "https://" + turso_url[9:]
     turso_token = get("TURSO_AUTH_TOKEN").strip()
+    tidb_host = get("TIDB_HOST").strip()
+    tidb_ca = get("TIDB_CA_PATH").strip()
+    if tidb_ca and not Path(tidb_ca).is_absolute():
+        tidb_ca = str((ROOT / tidb_ca).resolve())
     promo = tuple(c.upper() for c in _list(get("PROMO_CODES")))
     paid_promo = tuple(c.upper() for c in _list(get("PAID_PROMO_CODES")))
     warnings = []
@@ -92,6 +102,10 @@ def load(env_file: Path | None = None, overrides: dict | None = None) -> Setting
         warnings.append("FAKE_AI=1: checks use the test answer in tests/fixtures, NOT Gemini. Never use this for real users.")
     if turso_url and not turso_token and not turso_url.startswith(("http://127.0.0.1", "http://localhost")):
         warnings.append("TURSO_DATABASE_URL is set without TURSO_AUTH_TOKEN: Turso requests will fail")
+    if tidb_host and not (get("TIDB_USER") and get("TIDB_PASSWORD")):
+        warnings.append("TIDB_HOST is set without TIDB_USER / TIDB_PASSWORD: database connections will fail")
+    if tidb_host and tidb_ca and not Path(tidb_ca).is_file():
+        warnings.append(f"TIDB_CA_PATH file not found: {tidb_ca}")
     weak = [c for c in promo if len(c) < 8]
     if weak:
         warnings.append(f"{len(weak)} promo code(s) are shorter than 8 characters and easy to guess")
@@ -106,6 +120,12 @@ def load(env_file: Path | None = None, overrides: dict | None = None) -> Setting
         log_dir=ROOT / "logs",
         turso_url=turso_url,
         turso_token=turso_token,
+        tidb_host=tidb_host,
+        tidb_port=_int(get("TIDB_PORT"), 4000, 1, 65535),
+        tidb_user=get("TIDB_USER").strip(),
+        tidb_password=get("TIDB_PASSWORD"),
+        tidb_database=get("TIDB_DATABASE", "aligned").strip() or "aligned",
+        tidb_ca=tidb_ca,
         promo_codes=promo,
         paid_promo_codes=paid_promo,
         pro_days=_int(get("PRO_DAYS"), 30, 1, 3650),
