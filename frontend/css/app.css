@@ -2554,10 +2554,10 @@ button.linkish:hover, a.linkish:hover { color: var(--cobalt-hover); text-decorat
   .link .beam { stroke-dasharray: none; }
 }
 
-/* ---------- print: flat A4 resume on pure white ---------- */
+/* ---------- print: crisp 1- and 2-page A4 resume on pure white ---------- */
 @media print {
-  @page { size: A4; margin: 0; }
-  html, body { background: #fff !important; color: #000 !important; }
+  @page { size: A4; margin: 11mm 12mm 12mm 12mm; }
+  html, body { background: #fff !important; color: #000 !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
   .stage-bg, .topbar, .footer, .toasts, dialog, .skip, .sprite { display: none !important; }
   main *:not(:has(#resume-sheet)):not(#resume-sheet):not(#resume-sheet *) { display: none !important; }
   main, main *:has(#resume-sheet) {
@@ -2582,7 +2582,7 @@ button.linkish:hover, a.linkish:hover { color: var(--cobalt-hover); text-decorat
   }
   main *:has(#resume-sheet)::before, main *:has(#resume-sheet)::after { display: none !important; }
   #resume-sheet {
-    width: 210mm !important;
+    width: 100% !important;
     max-width: none !important;
     min-height: 0 !important;
     margin: 0 !important;
@@ -2590,8 +2590,24 @@ button.linkish:hover, a.linkish:hover { color: var(--cobalt-hover); text-decorat
     box-shadow: none !important;
     background: #fff !important;
     color: #0F172A;
+    overflow: visible !important;
     transform: none !important;
   }
+  #resume-sheet.t-word { padding: 0 !important; }
+  #resume-sheet .r-head { padding-left: 0 !important; padding-right: 0 !important; padding-top: 0 !important; break-inside: avoid; page-break-inside: avoid; break-after: avoid; page-break-after: avoid; }
+  #resume-sheet .r-body { padding: 6px 0 0 !important; }
+  #resume-sheet.t-aurora .r-head,
+  #resume-sheet.t-ocean .r-head { padding: 16px 20px 14px !important; }
+  #resume-sheet.t-mono .r-head { margin: 0 0 8px 0 !important; padding: 2px 0 6px 14px !important; }
+  #resume-sheet.t-serif .r-head { margin: 0 !important; padding: 0 0 10px !important; }
+  #resume-sheet.t-slate { display: grid !important; grid-template-columns: 205px 1fr !important; min-height: 0 !important; }
+  #resume-sheet.t-slate .r-side { padding: 16px 14px !important; }
+  #resume-sheet.t-slate .r-main { padding: 4px 0 0 18px !important; }
+  #resume-sheet .r-sec { margin-top: 12px; }
+  #resume-sheet .r-sec h2 { break-after: avoid; page-break-after: avoid; }
+  #resume-sheet .r-row, #resume-sheet .r-sub { break-after: avoid; page-break-after: avoid; }
+  #resume-sheet .r-item, #resume-sheet .r-edu-item, #resume-sheet li, #resume-sheet .r-skill { break-inside: avoid; page-break-inside: avoid; }
+  #resume-sheet p { orphans: 3; widows: 3; }
   #resume-sheet, #resume-sheet * {
     transform: none !important;
     animation: none !important;

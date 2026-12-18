@@ -720,7 +720,8 @@ function edit(r) {
     roPanel);
 
   // ---------------------------------------------------------------- left: Your CV with red marks — click any line/section to roll out editor
-  const orig = renderSheet(R, 'word', new Set(), false, { id: 'orig-sheet' });
+  const rawOrigOrd = (r.layoutFlags?.rawSectionOrder || []).filter(k => k && k !== 'clutter' && k !== 'custom');
+  const orig = renderSheet(R, 'word', new Set(), false, { id: 'orig-sheet', sectionOrder: rawOrigOrd.length ? rawOrigOrd : null });
   const legend = h('p', { class: 'st-legend' });
   const banner = h('div', { class: 'orig-banner' });
   const jumpBar = h('nav', { class: 'sec-jump-bar', 'aria-label': 'Resume sections' });
@@ -956,15 +957,16 @@ function edit(r) {
           isFree ? [icon('i-lock', 'ic'), ' Unlock fix'] : (done ? 'Edit \u25be' : btnTxt))));
       missingEls.push(box);
     }
-    if (missingEls.length) origBody.prepend(...missingEls);
-    const PART_ORDER = atsOrder('word');
-    const orderRank = el => {
-      const idx = PART_ORDER.indexOf(el.dataset?.part || '');
-      return idx < 0 ? 999 : idx;
-    };
-    const origSecs = [...origBody.querySelectorAll(':scope > section.r-sec')];
-    origSecs.sort((a, b) => orderRank(a) - orderRank(b));
-    for (const sEl of origSecs) origBody.append(sEl);
+    if (rawOrigOrd.length) {
+      const orderRank = el => {
+        const idx = rawOrigOrd.indexOf(el.dataset?.part || '');
+        return idx < 0 ? 999 : idx;
+      };
+      const origSecs = [...origBody.querySelectorAll(':scope > section.r-sec:not(.orig-missing-sec)')];
+      origSecs.sort((a, b) => orderRank(a) - orderRank(b));
+      for (const sEl of origSecs) origBody.append(sEl);
+    }
+    if (missingEls.length) origBody.append(...missingEls);
     for (const sec of orig.querySelectorAll('section.r-sec[data-part]:not(.orig-missing-sec)')) {
       if (sec.closest('.ro-panel')) continue;
       const part = sec.dataset.part, h2 = sec.querySelector('h2'), secDone = !isFree && isPartDone(part, d);

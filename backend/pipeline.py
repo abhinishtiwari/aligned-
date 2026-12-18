@@ -25,7 +25,7 @@ import scoring
 import truth
 from ai import Gemini, Usage
 from errors import AIError, ApiError
-from textutil import MAX_JD_CHARS, MAX_RESUME_CHARS, clean, docx_layout_flags, fence, norm, one_line, pdf_layout_flags, read_upload
+from textutil import MAX_JD_CHARS, MAX_RESUME_CHARS, clean, docx_layout_flags, fence, norm, one_line, pdf_layout_flags, pdf_text, read_upload
 
 DEADLINE = 240
 STEPS_PARSE = [("read", "Reading your resume"), ("structure", "Building your profile")]
@@ -370,12 +370,17 @@ def profile_summary(resume: dict, field: str) -> str:
 _SECTION_HEAD_MAP = {
     "summary": "summary", "professional summary": "summary", "profile": "summary", "profile summary": "summary",
     "career summary": "summary", "objective": "summary", "about": "summary",
+    "executive summary": "summary", "career profile": "summary", "summary of qualifications": "summary",
     "skills": "skills", "technical skills": "skills", "core skills": "skills", "key skills": "skills", "skills & tools": "skills",
+    "technical expertise": "skills", "skills summary": "skills",
     "experience": "experience", "work experience": "experience", "professional experience": "experience", "employment": "experience",
+    "work history": "experience", "employment history": "experience", "experience summary": "experience",
+    "internships": "experience", "internship": "experience",
     "projects": "projects", "key projects": "projects", "academic projects": "projects", "personal projects": "projects",
-    "education": "education", "academic background": "education",
-    "certifications": "certifications", "certificates": "certifications", "licenses & certifications": "certifications",
-    "achievements": "achievements", "awards": "achievements", "honors & awards": "achievements",
+    "relevant projects": "projects",
+    "education": "education", "academic background": "education", "academic qualifications": "education", "education & credentials": "education",
+    "certifications": "certifications", "certificates": "certifications", "licenses & certifications": "certifications", "courses & certifications": "certifications",
+    "achievements": "achievements", "awards": "achievements", "honors & awards": "achievements", "awards & honors": "achievements", "honors": "achievements",
 }
 _BULLET_PFX_RE = re.compile(r"^\s*(?:[•●▪◦\-*]|\d+[.)])\s+")
 _DATE_HINT_RE = re.compile(r"\b(?:19\d\d|20\d\d|present|current)\b", re.I)
@@ -436,6 +441,16 @@ def parse_resume_text(text: str) -> dict:
             sec = _SECTION_HEAD_MAP[key_cand]
             custom_cur = None
             continue
+        if key_cand in _CREATIVE_HEAD_MAP and len(ln) <= 48:
+            mapped = _CREATIVE_HEAD_MAP[key_cand]
+            if mapped == "clutter":
+                sec = "custom"
+                custom_cur = {"title": ln.title() if ln.isupper() else ln, "link": "", "items": []}
+                out["customSections"].append(custom_cur)
+            else:
+                sec = mapped
+                custom_cur = None
+            continue
         if ln.isupper() and 3 <= len(ln) <= 42 and not _BULLET_PFX_RE.match(ln) and "@" not in ln and not re.search(r"\d{4}", ln):
             if sec != "header" or out["name"]:
                 sec = "custom"
@@ -471,7 +486,9 @@ def parse_resume_text(text: str) -> dict:
                     else:
                         out["skills"].append({"category": "Skills", "items": items})
         elif sec == "experience":
-            if not is_bul and ("—" in ln or " - " in ln or "\t" in ln or (_DATE_HINT_RE.search(ln) and (not out["experience"] or out["experience"][-1]["bullets"]))):
+            if not is_bul and out["experience"] and not out["experience"][-1]["dates"] and not out["experience"][-1]["bullets"] and _DATE_HINT_RE.search(ln) and len(ln) <= 45 and " — " not in ln and " | " not in ln and not re.search(r"\s+at\s+", ln, re.I):
+                out["experience"][-1]["dates"] = ln.strip()
+            elif not is_bul and ("—" in ln or " - " in ln or " | " in ln or "\t" in ln or re.search(r"\s+at\s+", ln, re.I) or (_DATE_HINT_RE.search(ln) and (not out["experience"] or out["experience"][-1]["bullets"]))):
                 parts_tab = [p.strip() for p in ln.split("\t") if p.strip()]
                 dates = ""
                 head_str = ln
@@ -485,6 +502,8 @@ def parse_resume_text(text: str) -> dict:
                     role, comp = head_str.split(" — ", 1)
                 elif " | " in head_str:
                     role, comp = head_str.split(" | ", 1)
+                elif re.search(r"\s+at\s+", head_str, re.I):
+                    role, comp = re.split(r"\s+at\s+", head_str, maxsplit=1, flags=re.I)
                 else:
                     role, comp = head_str, ""
                 out["experience"].append({"role": role.strip(), "company": comp.strip(), "location": "", "dates": dates, "bullets": []})
@@ -498,11 +517,13 @@ def parse_resume_text(text: str) -> dict:
         elif sec == "projects":
             if body.lower().startswith("link:") and out["projects"]:
                 out["projects"][-1]["link"] = body.split(":", 1)[1].strip()
-            elif not is_bul:
+            elif not is_bul and (not out["projects"] or "|" in ln or " — " in ln or " – " in ln or (len(ln) <= 85 and not ln.endswith(".") and bool(out["projects"][-1]["bullets"]))):
                 if "|" in ln:
                     pname, ptech = ln.split("|", 1)
                 elif " — " in ln:
                     pname, ptech = ln.split(" — ", 1)
+                elif " – " in ln:
+                    pname, ptech = ln.split(" – ", 1)
                 else:
                     pname, ptech = ln, ""
                 out["projects"].append({"name": pname.strip(), "tech": ptech.strip(), "link": "", "bullets": []})
@@ -536,15 +557,53 @@ def parse_resume_text(text: str) -> dict:
     return tidy_resume(out)
 
 
+def _merge_missing_from_text(resume: dict, raw_text: str) -> dict:
+    """Fills any sections or top-level details present in the uploaded raw text that the AI parser omitted."""
+    fallback = parse_resume_text(raw_text)
+    if not resume.get("name") and fallback.get("name"):
+        resume["name"] = fallback["name"]
+    if not resume.get("title") and fallback.get("title"):
+        resume["title"] = fallback["title"]
+    if not resume.get("summary") and fallback.get("summary"):
+        resume["summary"] = fallback["summary"]
+    have_contacts = {norm(c) for c in (resume.get("contact") or [])}
+    for c in fallback.get("contact") or []:
+        if norm(c) and norm(c) not in have_contacts and len(resume.get("contact") or []) < 10:
+            resume.setdefault("contact", []).append(c)
+            have_contacts.add(norm(c))
+    for key in ("skills", "experience", "projects", "education"):
+        if not resume.get(key) and fallback.get(key):
+            resume[key] = fallback[key]
+    for list_key in ("certifications", "achievements"):
+        seen = {norm(x) for x in (resume.get(list_key) or [])}
+        for item in fallback.get(list_key) or []:
+            if norm(item) and norm(item) not in seen and len(resume.get(list_key) or []) < 30:
+                resume.setdefault(list_key, []).append(item)
+                seen.add(norm(item))
+    if fallback.get("customSections"):
+        existing_cs = {norm(cs.get("title")) for cs in (resume.get("customSections") or [])}
+        for cs in fallback["customSections"]:
+            if norm(cs.get("title")) not in existing_cs:
+                resume.setdefault("customSections", []).append(cs)
+                existing_cs.add(norm(cs.get("title")))
+    return resume
+
+
 def run_parse(settings, req: dict, progress) -> dict:
     """Resume file or text -> {"field", "resume"}. One AI call; the user then edits and confirms the result."""
     usage, deadline, status = Usage(), time.time() + DEADLINE, "failed"
     try:
         progress("read")
         progress("structure")
+        extracted_pdf_text = ""
+        if req.get("pdf"):
+            try:
+                extracted_pdf_text = pdf_text(base64.b64decode(str(req["pdf"]), validate=False)).strip()
+            except Exception:
+                extracted_pdf_text = ""
         if settings.fake_ai:
-            txt = (req.get("text") or "").strip()
-            if txt and "aarav sharma" not in txt.lower() and not req.get("pdf"):
+            txt = (req.get("text") or extracted_pdf_text or "").strip()
+            if txt and "aarav sharma" not in txt.lower():
                 ai = {"field": "software", "resume": parse_resume_text(txt)}
             else:
                 ai = {"field": "software", "resume": _fake("analysis")["resume"]}
@@ -554,15 +613,18 @@ def run_parse(settings, req: dict, progress) -> dict:
             else:
                 parts = [{"text": prompts.PARSE_FROM_TEXT + fence(req["text"]).strip() + "\n>>>"}]
             ai = _ai_json(Gemini(settings), usage, deadline, "parse", parts, prompts.parse_schema, prompts.PARSE_SYSTEM)
+        raw_text_basis = req.get("text") or extracted_pdf_text
         resume = tidy_resume(ai.get("resume"))
+        if raw_text_basis and not settings.fake_ai:
+            resume = _merge_missing_from_text(resume, raw_text_basis)
         if not (resume["experience"] or resume["projects"] or resume["summary"] or resume["skills"] or resume["education"]):
             raise ApiError(422, "We could not read text from this PDF. If it is a scan or a photo, please paste the text instead."
                            if req.get("pdf") else "We could not find resume content in this file. Please try another file or paste the text.")
         field = str(ai.get("field") or "other")
         status = "ok"
         flags = dict(req.get("layoutFlags") or {})
-        if req.get("text"):
-            raw_ord, non_std = detect_section_order(req["text"])
+        if raw_text_basis:
+            raw_ord, non_std = detect_section_order(raw_text_basis)
             if raw_ord:
                 flags["rawSectionOrder"] = raw_ord
             if non_std:
@@ -815,7 +877,7 @@ def assemble(ai: dict, source_text: str, req: dict, lines: list, today=None, res
         "version": 2, "createdAt": int(time.time()), "profileId": req.get("profileId", ""),
         "targetRole": target_role, "field": field, "company": req.get("company", ""),
         "jobExcerpt": req["jd"][:20000], "jobSource": req.get("jobSource"),
-        "candidateName": one_line(ai.get("candidateName") or resume["name"], 120), "seniority": one_line(ai.get("seniority"), 60),
+        "candidateName": one_line(resume["name"] or ai.get("candidateName"), 120), "seniority": one_line(ai.get("seniority"), 60),
         "verdict": _s(ai.get("verdict"), 800), "strengths": _sl(ai.get("strengths"), 6, 200),
         "topActions": [{"action": _s(a.get("action"), 200), "why": _s(a.get("why"), 400), "effort": _s(a.get("effort"), 10)}
                        for a in _dl(ai.get("topActions"), 3)],

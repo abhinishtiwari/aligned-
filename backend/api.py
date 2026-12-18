@@ -809,6 +809,10 @@ def handle(req: Request, s):
             u = req.need_user()
             got = _report(req, rid)
             data = {k: v for k, v in got["data"].items() if k != "core"}
+            if not data.get("layoutFlags"):
+                lf = (got["data"].get("core") or {}).get("layoutFlags")
+                if lf:
+                    data["layoutFlags"] = lf
             if data.get("profileId") and len(data.get("jobExcerpt") or "") <= 2000:
                 prof = store.get_profile(u["id"], data["profileId"])
                 full_jd = ((prof or {}).get("target") or {}).get("jd") or ""

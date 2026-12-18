@@ -234,17 +234,7 @@ def pdf_layout_flags(data: bytes) -> dict:
     }
 
 
-def docx_text(data: bytes) -> str:
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            info = z.getinfo("word/document.xml")
-            if info.file_size > MAX_DOCX_XML:
-                raise ApiError(400, "This Word file is too large to read. Please save it as PDF and try again.")
-            xml = z.read(info).decode("utf-8", "ignore")
-    except ApiError:
-        raise
-    except (zipfile.BadZipFile, zipfile.LargeZipFile, KeyError, NotImplementedError, RuntimeError, EOFError, OSError, zlib.error):
-        raise ApiError(400, "We could not read this Word file. Please save it as .docx or PDF and try again.")
+def _xml_paras(xml: str) -> list[str]:
     lines = []
     for para in _PARA.findall(xml):
         para = _PPR.sub("", para)
@@ -255,7 +245,169 @@ def docx_text(data: bytes) -> str:
             line = re.sub(r"\s+", " ", line).strip()
             if line:
                 lines.append(line)
+    return lines
+
+
+def docx_text(data: bytes) -> str:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            info = z.getinfo("word/document.xml")
+            if info.file_size > MAX_DOCX_XML:
+                raise ApiError(400, "This Word file is too large to read. Please save it as PDF and try again.")
+            xml = z.read(info).decode("utf-8", "ignore")
+            hdr_lines: list[str] = []
+            for hname in sorted(n for n in z.namelist() if n.startswith("word/header") and n.endswith(".xml"))[:3]:
+                hinfo = z.getinfo(hname)
+                if hinfo.file_size <= 512 * 1024:
+                    hdr_lines.extend(_xml_paras(z.read(hinfo).decode("utf-8", "ignore")))
+    except ApiError:
+        raise
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, KeyError, NotImplementedError, RuntimeError, EOFError, OSError, zlib.error):
+        raise ApiError(400, "We could not read this Word file. Please save it as .docx or PDF and try again.")
+    lines = _xml_paras(xml)
+    if hdr_lines:
+        existing = {ln.lower() for ln in lines}
+        unique_hdr = [ln for ln in hdr_lines if ln.lower() not in existing]
+        lines = unique_hdr + lines
     return clean("\n".join(lines))
+
+
+def _decode_pdf_lit(raw: bytes) -> str:
+    out = bytearray()
+    i, n = 0, len(raw)
+    while i < n:
+        ch = raw[i]
+        if ch == 92 and i + 1 < n:  # '\'
+            nxt = raw[i + 1]
+            esc = {110: 10, 114: 13, 116: 9, 98: 8, 102: 12, 40: 40, 41: 41, 92: 92}.get(nxt)
+            if esc is not None:
+                out.append(esc)
+                i += 2
+                continue
+            if 48 <= nxt <= 55:
+                oct_digits = bytes([nxt])
+                j = i + 2
+                while j < min(n, i + 4) and 48 <= raw[j] <= 55:
+                    oct_digits += bytes([raw[j]])
+                    j += 1
+                out.append(int(oct_digits, 8) & 0xFF)
+                i = j
+                continue
+            if nxt in (10, 13):
+                i += 3 if (nxt == 13 and i + 2 < n and raw[i + 2] == 10) else 2
+                continue
+        out.append(ch)
+        i += 1
+    try:
+        return out.decode("utf-8")
+    except UnicodeDecodeError:
+        return out.decode("latin-1", "ignore")
+
+
+def _extract_pdf_str_tokens(expr: bytes) -> list[str]:
+    out = []
+    i, n = 0, len(expr)
+    while i < n:
+        ch = expr[i]
+        if ch == 40:  # '('
+            depth = 1
+            j = i + 1
+            while j < n and depth > 0:
+                if expr[j] == 92:
+                    j += 2
+                    continue
+                if expr[j] == 40:
+                    depth += 1
+                elif expr[j] == 41:
+                    depth -= 1
+                j += 1
+            piece = _decode_pdf_lit(expr[i + 1:j - 1])
+            if piece:
+                out.append(piece)
+            i = j
+        elif ch == 60 and i + 1 < n and expr[i + 1] != 60:  # '<hex>'
+            end = expr.find(b">", i + 1)
+            if end > i + 1:
+                hx = re.sub(rb"[^0-9A-Fa-f]", b"", expr[i + 1:end])
+                if len(hx) % 2:
+                    hx += b"0"
+                try:
+                    raw = bytes.fromhex(hx.decode("ascii"))
+                    txt = raw.decode("utf-16-be") if raw.startswith(b"\xfe\xff") else raw.decode("latin-1", "ignore")
+                    if txt:
+                        out.append(txt)
+                except ValueError:
+                    pass
+                i = end + 1
+            else:
+                i += 1
+        else:
+            i += 1
+    return out
+
+
+_PDF_TEXT_OP_RE = re.compile(
+    rb"\[(?:[^\[\]]|\((?:\\.|[^\\()])*\)|<[0-9A-Fa-f\s]*>)*\]\s*TJ\b"
+    rb"|\((?:\\.|[^\\()])*\)\s*(?:Tj|'|\"|\b)"
+    rb"|<[0-9A-Fa-f\s]+>\s*Tj\b"
+    rb"|[-+]?\d*\.?\d+\s+[-+]?\d*\.?\d+\s+T[dD]\b"
+    rb"|(?:[-+]?\d*\.?\d+\s+){5}[-+]?\d*\.?\d+\s+Tm\b"
+    rb"|\bT\*\b"
+)
+
+
+def pdf_text(data: bytes) -> str:
+    """Lightweight stdlib extractor for uncompressed/Flate text-based PDFs (used in local fallback and raw order check)."""
+    sample = bytes(data or b"")[:4 * 1024 * 1024]
+    lines: list[str] = []
+    for st in _pdf_streams(sample):
+        if b"BT" not in st:
+            continue
+        cur: list[str] = []
+        last_y: float | None = None
+        for bt in re.finditer(rb"\bBT\b(.*?)\bET\b", st, re.S):
+            block = bt.group(1)
+            for tok in _PDF_TEXT_OP_RE.finditer(block):
+                raw = tok.group(0)
+                if raw.endswith(b"Tm"):
+                    nums = re.findall(rb"[-+]?\d*\.?\d+", raw)
+                    y = float(nums[-1]) if nums else 0.0
+                    if cur and (last_y is None or abs(y - last_y) > 2.5):
+                        ln = re.sub(r"\s+", " ", "".join(cur)).strip()
+                        if ln:
+                            lines.append(ln)
+                        cur = []
+                    elif cur and cur[-1] and not cur[-1].endswith(" "):
+                        cur.append(" ")
+                    last_y = y
+                elif raw.endswith((b"Td", b"TD")):
+                    nums = re.findall(rb"[-+]?\d*\.?\d+", raw)
+                    dy = float(nums[-1]) if nums else 0.0
+                    if abs(dy) > 2.5 and cur:
+                        ln = re.sub(r"\s+", " ", "".join(cur)).strip()
+                        if ln:
+                            lines.append(ln)
+                        cur = []
+                    elif cur and cur[-1] and not cur[-1].endswith(" "):
+                        cur.append(" ")
+                elif raw == b"T*":
+                    if cur:
+                        ln = re.sub(r"\s+", " ", "".join(cur)).strip()
+                        if ln:
+                            lines.append(ln)
+                        cur = []
+                else:
+                    parts = _extract_pdf_str_tokens(raw)
+                    if parts:
+                        cur.extend(parts)
+            if cur:
+                ln = re.sub(r"\s+", " ", "".join(cur)).strip()
+                if ln:
+                    lines.append(ln)
+                cur = []
+    # Filter binary garbage while keeping readable lines
+    good = [ln for ln in lines if sum(c.isprintable() and ord(c) < 0x10000 for c in ln) >= max(2, int(len(ln) * 0.85))]
+    return clean("\n".join(good))[:MAX_RESUME_CHARS]
 
 
 def read_upload(file_name: str, file_b64) -> tuple:
